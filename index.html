@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Leilani's Piano" />
+  <title>Leilani's Piano Tiles</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1021;
+      color: #ffffff;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: fixed;
+      top: env(safe-area-inset-top, 14px);
+      left: 0;
+      right: 0;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #hud button {
+      pointer-events: auto;
+    }
+    .hud-right {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .score-box {
+      text-align: center;
+    }
+    #score {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 10px rgba(0, 245, 212, 0.45);
+    }
+    #combo {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd166;
+      height: 18px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    button.pill-on {
+      background: rgba(0, 245, 212, 0.25);
+      border-color: #00f5d4;
+      color: #00f5d4;
+    }
+    #menu {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #1e254d 0%, #0b0e1e 100%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: calc(env(safe-area-inset-top, 20px) + 20px) 20px 32px;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+    #menu.hidden {
+      display: none;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 30px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ff70a6, #ffd166, #00f5d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+    .subtitle {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .controls-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .diff-row {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 5px;
+      border-radius: 26px;
+      width: 100%;
+    }
+    .diff-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      padding: 9px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+    .diff-btn.active {
+      background: linear-gradient(135deg, #ff4d8d, #ff9e2c);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(255, 77, 141, 0.4);
+    }
+    .guided-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    #songList {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 24px;
+    }
+    .song-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      width: 100%;
+      gap: 12px;
+    }
+    .song-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 3px;
+      line-height: 1.25;
+    }
+    .song-meta {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .play-pill {
+      background: #00f5d4;
+      color: #091024;
+      font-weight: 800;
+      padding: 8px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    #finishBanner {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 12, 28, 0.88);
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: 24px;
+    }
+    #finishBanner.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <button id="backBtn">Songs</button>
+    <div class="score-box">
+      <div id="score">0</div>
+      <div id="combo"></div>
+    </div>
+    <div class="hud-right">
+      <button id="hudSpeedBtn">Easy 80%</button>
+      <button id="hudGuidedBtn" class="pill-on">Guided: On</button>
+    </div>
+  </div>
+
+  <div id="menu">
+    <h1>Leilani's Piano Tiles</h1>
+    <div class="subtitle" id="songCountLabel">Loading songs...</div>
+
+    <div class="controls-wrap">
+      <div class="diff-row">
+        <button class="diff-btn active" data-speed="0.8" data-label="Easy">Easy (80%)</button>
+        <button class="diff-btn" data-speed="0.9" data-label="Medium">Medium (90%)</button>
+        <button class="diff-btn" data-speed="1.0" data-label="Hard">Hard (100%)</button>
+      </div>
+      <div class="guided-row">
+        <span>Guided Practice (Pause if waiting)</span>
+        <button id="menuGuidedBtn" class="pill-on">On</button>
+      </div>
+    </div>
+
+    <div id="songList"></div>
+  </div>
+
+  <div id="finishBanner" class="hidden">
+    <h1 id="finishTitle">Song Complete!</h1>
+    <div id="finishStats" class="subtitle"></div>
+    <button id="replayBtn" style="background:#00f5d4;color:#091024;padding:12px 26px;font-size:16px;">Play Again</button>
+    <button id="menuReturnBtn">Choose Another Song</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    // Register offline Service Worker for iPad Home Screen caching
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const menu = document.getElementById('menu');
+    const songListEl = document.getElementById('songList');
+    const songCountLabel = document.getElementById('songCountLabel');
+    const scoreEl = document.getElementById('score');
+    const comboEl = document.getElementById('combo');
+    const backBtn = document.getElementById('backBtn');
+    const hudSpeedBtn = document.getElementById('hudSpeedBtn');
+    const hudGuidedBtn = document.getElementById('hudGuidedBtn');
+    const menuGuidedBtn = document.getElementById('menuGuidedBtn');
+    const diffBtns = document.querySelectorAll('.diff-btn');
+    const finishBanner = document.getElementById('finishBanner');
+    const finishStats = document.getElementById('finishStats');
+    const replayBtn = document.getElementById('replayBtn');
+    const menuReturnBtn = document.getElementById('menuReturnBtn');
+
+    let width, height, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- WEB AUDIO PIANO & ACCOMPANIMENT SYNTH ---
+    let audioCtx = null;
+    let activeBackingVoices = 0;
+    const MAX_BACKING_VOICES = 4;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playNote(midi, duration = 0.45, isLead = true) {
+      if (!audioCtx) return;
+      if (!isLead && activeBackingVoices >= MAX_BACKING_VOICES) return;
+
+      const now = audioCtx.currentTime;
+      const freq = midiToFreq(midi);
+      // Scale note ring-out inversely with speedRate so 80% Easy mode sustains smoothly
+      const dur = Math.min(2.2, Math.max(0.18, (duration / speedRate) * 1.3));
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const overtoneGain = audioCtx.createGain();
+
+      osc1.type = isLead ? 'triangle' : 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      const peakVol = isLead ? 0.34 : 0.095;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peakVol, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+      overtoneGain.gain.setValueAtTime(isLead ? 0.12 : 0.025, now);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0005, now + dur * 0.45);
+
+      osc1.connect(gain);
+      osc2.connect(overtoneGain);
+      overtoneGain.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (!isLead) {
+        activeBackingVoices++;
+        osc1.onended = () => {
+          activeBackingVoices = Math.max(0, activeBackingVoices - 1);
+        };
+      }
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + dur + 0.02);
+      osc2.stop(now + dur + 0.02);
+    }
+
+    // --- DIFFICULTY & GUIDED CONTROLS ---
+    const DIFFICULTIES = [
+      { label: 'Easy', speed: 0.8 },
+      { label: 'Medium', speed: 0.9 },
+      { label: 'Hard', speed: 1.0 }
+    ];
+    let diffIndex = 0;
+    let speedRate = 0.8;
+    let guidedMode = true;
+
+    function updateDifficultyUI() {
+      const current = DIFFICULTIES[diffIndex];
+      speedRate = current.speed;
+      const pct = Math.round(speedRate * 100);
+      hudSpeedBtn.textContent = `${current.label} ${pct}%`;
+
+      diffBtns.forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === diffIndex);
+      });
+    }
+
+    function updateGuidedUI() {
+      menuGuidedBtn.textContent = guidedMode ? 'On' : 'Off';
+      menuGuidedBtn.classList.toggle('pill-on', guidedMode);
+      hudGuidedBtn.textContent = `Guided: ${guidedMode ? 'On' : 'Off'}`;
+      hudGuidedBtn.classList.toggle('pill-on', guidedMode);
+    }
+
+    diffBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        diffIndex = idx;
+        updateDifficultyUI();
+      });
+    });
+
+    hudSpeedBtn.addEventListener('click', () => {
+      initAudio();
+      diffIndex = (diffIndex + 1) % DIFFICULTIES.length;
+      updateDifficultyUI();
+    });
+
+    menuGuidedBtn.addEventListener('click', () => {
+      guidedMode = !guidedMode;
+      updateGuidedUI();
+    });
+
+    hudGuidedBtn.addEventListener('click', () => {
+      initAudio();
+      guidedMode = !guidedMode;
+      updateGuidedUI();
+    });
+
+    // --- FALLBACK SONG ---
+    const FALLBACK_SONGS = [
+      {
+        title: "Twinkle Twinkle (Built-In)",
+        tiles: [
+          { t: 0.0, d: 0.45, m: 60 }, { t: 0.5, d: 0.45, m: 60 },
+          { t: 1.0, d: 0.45, m: 67 }, { t: 1.5, d: 0.45, m: 67 },
+          { t: 2.0, d: 0.45, m: 69 }, { t: 2.5, d: 0.45, m: 69 },
+          { t: 3.0, d: 0.90, m: 67 }, { t: 4.0, d: 0.45, m: 65 },
+          { t: 4.5, d: 0.45, m: 65 }, { t: 5.0, d: 0.45, m: 64 },
+          { t: 5.5, d: 0.45, m: 64 }, { t: 6.0, d: 0.45, m: 62 },
+          { t: 6.5, d: 0.45, m: 62 }, { t: 7.0, d: 0.90, m: 60 }
+        ],
+        backing: [
+          { t: 0.0, d: 0.9, m: 48 }, { t: 1.0, d: 0.9, m: 52 },
+          { t: 2.0, d: 0.9, m: 53 }, { t: 3.0, d: 0.9, m: 52 },
+          { t: 4.0, d: 0.9, m: 50 }, { t: 5.0, d: 0.9, m: 48 },
+          { t: 6.0, d: 0.9, m: 43 }, { t: 7.0, d: 0.9, m: 48 }
+        ]
+      }
+    ];
+
+    let songs = [];
+    let currentSong = null;
+
+    // --- GAME STATE ---
+    let isPlaying = false;
+    let songTime = -1.4;
+    let lastFrameTime = 0;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let hitCount = 0;
+
+    let activeTiles = [];
+    let activeBacking = [];
+    let backingCursor = 0;
+    let sparks = [];
+    let laneFlashes = [0, 0, 0, 0];
+    let laneFlashColors = ['#00f5d4', '#ff70a6', '#ffd166', '#9b5de5'];
+
+    const LANE_COLORS = [
+      ['#00f5d4', '#00bbf9'],
+      ['#ff4d8d', '#ff70a6'],
+      ['#ffb703', '#ffd166'],
+      ['#9b5de5', '#c77dff']
+    ];
+
+    function assignLanes(rawTiles) {
+      let prevLane = Math.floor(Math.random() * 4);
+      let prevMidi = rawTiles.length ? rawTiles[0].m : 60;
+
+      return rawTiles.map((note, idx) => {
+        let lane;
+        if (idx === 0) {
+          lane = prevLane;
+        } else if (note.m > prevMidi) {
+          lane = (prevLane + 1 + (note.m - prevMidi > 5 ? 1 : 0)) % 4;
+        } else if (note.m < prevMidi) {
+          lane = (prevLane + 3 - (prevMidi - note.m > 5 ? 1 : 0)) % 4;
+        } else {
+          lane = (prevLane + 2) % 4;
+        }
+        prevLane = lane;
+        prevMidi = note.m;
+
+        return {
+          t: note.t,
+          d: note.d,
+          m: note.m,
+          lane,
+          hit: false,
+          missed: false
+        };
+      });
+    }
+
+    function startSong(song) {
+      initAudio();
+      currentSong = song;
+      activeTiles = assignLanes(song.tiles);
+      activeBacking = song.backing || [];
+      backingCursor = 0;
+      activeBackingVoices = 0;
+
+      songTime = -1.35;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      hitCount = 0;
+      sparks = [];
+      laneFlashes = [0, 0, 0, 0];
+
+      updateHud();
+      menu.classList.add('hidden');
+      finishBanner.classList.add('hidden');
+      isPlaying = true;
+      lastFrameTime = performance.now();
+    }
+
+    function updateHud() {
+      scoreEl.textContent = score;
+      comboEl.textContent = combo > 1 ? `${combo}x Combo` : '';
+    }
+
+    function spawnSparks(x, y, color) {
+      for (let i = 0; i < 16; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 4.5;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          life: 1,
+          color
+        });
+      }
+    }
+
+    function handleTap(clientX, clientY) {
+      if (!isPlaying) return;
+      initAudio();
+
+      const laneWidth = width / 4;
+      const tappedLane = Math.max(0, Math.min(3, Math.floor(clientX / laneWidth)));
+      const hitY = height * 0.80;
+      const scrollSpeed = Math.max(360, height * 0.56) * speedRate;
+
+      laneFlashes[tappedLane] = 0.35;
+      laneFlashColors[tappedLane] = LANE_COLORS[tappedLane][0];
+
+      let candidate = null;
+      let bestDist = Infinity;
+
+      for (const tile of activeTiles) {
+        if (tile.hit || tile.missed) continue;
+        const tileY = hitY - (tile.t - songTime) * scrollSpeed;
+        if (tileY < -140) break;
+
+        if (tile.lane === tappedLane) {
+          const dist = Math.abs(tileY - hitY);
+          const hitWindow = guidedMode ? 195 : 150;
+          if (dist <= hitWindow && dist < bestDist) {
+            bestDist = dist;
+            candidate = tile;
+          }
+        }
+      }
+
+      if (candidate) {
+        candidate.hit = true;
+        playNote(candidate.m, candidate.d, true);
+
+        combo++;
+        hitCount++;
+        if (combo > maxCombo) maxCombo = combo;
+        const bonus = bestDist < 45 ? 15 : 10;
+        score += bonus + Math.min(20, Math.floor(combo / 5) * 2);
+        updateHud();
+
+        const centerX = (tappedLane + 0.5) * laneWidth;
+        spawnSparks(centerX, hitY, LANE_COLORS[tappedLane][0]);
+      } else if (!guidedMode) {
+        combo = 0;
+        updateHud();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleTap(e.clientX, e.clientY);
+    });
+
+    backBtn.addEventListener('click', () => {
+      isPlaying = false;
+      finishBanner.classList.add('hidden');
+      menu.classList.remove('hidden');
+    });
+
+    replayBtn.addEventListener('click', () => {
+      if (currentSong) startSong(currentSong);
+    });
+
+    menuReturnBtn.addEventListener('click', () => {
+      isPlaying = false;
+      finishBanner.classList.add('hidden');
+      menu.classList.remove('hidden');
+    });
+
+    // --- MAIN RENDER & CLOCK LOOP ---
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      ctx.fillStyle = '#0d1021';
+      ctx.fillRect(0, 0, width, height);
+
+      const laneWidth = width / 4;
+      const hitY = height * 0.80;
+      const scrollSpeed = Math.max(360, height * 0.56) * speedRate;
+
+      for (let i = 0; i < 4; i++) {
+        if (laneFlashes[i] > 0.01) {
+          ctx.fillStyle = laneFlashColors[i];
+          ctx.globalAlpha = laneFlashes[i];
+          ctx.fillRect(i * laneWidth, 0, laneWidth, height);
+          ctx.globalAlpha = 1;
+          laneFlashes[i] *= 0.84;
+        }
+        if (i > 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(i * laneWidth, 0);
+          ctx.lineTo(i * laneWidth, height);
+          ctx.stroke();
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(0, 245, 212, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, hitY);
+      ctx.lineTo(width, hitY);
+      ctx.stroke();
+
+      if (isPlaying && currentSong) {
+        let waitingForTap = false;
+        if (guidedMode) {
+          for (const tile of activeTiles) {
+            if (!tile.hit) {
+              if (songTime >= tile.t) {
+                songTime = tile.t;
+                waitingForTap = true;
+              }
+              break;
+            }
+          }
+        }
+
+        if (!waitingForTap) {
+          songTime += dt * speedRate;
+        }
+
+        while (backingCursor < activeBacking.length && activeBacking[backingCursor].t <= songTime) {
+          const bNote = activeBacking[backingCursor];
+          playNote(bNote.m, bNote.d, false);
+          backingCursor++;
+        }
+
+        const pad = 6;
+        const tileW = laneWidth - pad * 2;
+        let allDone = true;
+
+        for (const tile of activeTiles) {
+          if (!tile.hit && !tile.missed) {
+            allDone = false;
+          }
+
+          const tileBottomY = hitY - (tile.t - songTime) * scrollSpeed;
+          const tileH = Math.min(180, Math.max(78, tile.d * scrollSpeed * 0.72));
+          const tileTopY = tileBottomY - tileH;
+
+          if (!guidedMode && !tile.hit && !tile.missed && tileTopY > hitY + 55) {
+            tile.missed = true;
+            combo = 0;
+            updateHud();
+          }
+
+          if (tileBottomY < -20 || tileTopY > height + 40) continue;
+
+          const x = tile.lane * laneWidth + pad;
+          const [c1, c2] = LANE_COLORS[tile.lane];
+
+          ctx.save();
+          if (tile.hit) {
+            ctx.globalAlpha = 0.22;
+          } else if (tile.missed) {
+            ctx.globalAlpha = 0.35;
+          }
+
+          const grad = ctx.createLinearGradient(x, tileTopY, x, tileBottomY);
+          grad.addColorStop(0, tile.missed ? '#ff2a55' : c1);
+          grad.addColorStop(1, tile.missed ? '#800f2f' : c2);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(x, tileTopY, tileW, tileH, 14);
+          ctx.fill();
+
+          if (!tile.hit && !tile.missed) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.beginPath();
+            ctx.roundRect(x + 4, tileTopY + 4, tileW - 8, 12, 6);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        const lastTileTime = activeTiles.length ? activeTiles[activeTiles.length - 1].t : 0;
+        if (allDone && songTime > lastTileTime + 1.0) {
+          isPlaying = false;
+          const accuracy = activeTiles.length ? Math.round((hitCount / activeTiles.length) * 100) : 100;
+          const diffLabel = DIFFICULTIES[diffIndex].label;
+          finishStats.textContent = `${diffLabel} (${Math.round(speedRate * 100)}%)  •  Score: ${score}  •  Max Combo: ${maxCombo}x  •  Hit: ${accuracy}%`;
+          finishBanner.classList.remove('hidden');
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.14;
+        s.life -= 0.035;
+        if (s.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = s.life;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 4 * s.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(loop);
+    }
+
+    async function loadSongs() {
+      try {
+        const res = await fetch('songs.json', { cache: 'no-cache' });
+        if (!res.ok) throw new Error('songs.json not found');
+        const data = await res.json();
+        songs = Array.isArray(data) && data.length ? data : FALLBACK_SONGS;
+      } catch (e) {
+        songs = FALLBACK_SONGS;
+      }
+
+      songCountLabel.textContent = `${songs.length} Songs Ready • Tap a song to play`;
+      songListEl.innerHTML = '';
+
+      songs.forEach((song) => {
+        const btn = document.createElement('button');
+        btn.className = 'song-card';
+        const duration = song.tiles.length ? Math.round(song.tiles[song.tiles.length - 1].t) : 0;
+        const mins = Math.floor(duration / 60);
+        const secs = String(duration % 60).padStart(2, '0');
+
+        btn.innerHTML = `
+          <div>
+            <div class="song-title">${song.title}</div>
+            <div class="song-meta">${song.tiles.length} tiles • ${mins}:${secs}</div>
+          </div>
+          <div class="play-pill">Play</div>
+        `;
+        btn.addEventListener('click', () => startSong(song));
+        songListEl.appendChild(btn);
+      });
+    }
+
+    updateDifficultyUI();
+    updateGuidedUI();
+    loadSongs();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
